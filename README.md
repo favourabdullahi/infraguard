@@ -63,11 +63,12 @@ Open http://localhost:8080. The quote comes from the quotes-api container.
 
 ![Quote page](screenshots/quote-page.jpeg)
 
-## Step 7: Prove web finds the API by container name
 
-```
-docker exec web python -c "import urllib.request; print(urllib.request.urlopen('http://quotes-api:5000/health').read())"
-```
+## Step 7: Test the category filter
+
+Choosing "devops" in the dropdown shows only devops quotes. The address ends with `?category=devops`.
+
+![Category filter](screenshots/category-filter.jpeg)
 
 ![Health check](screenshots/health-check.jpeg)
 
