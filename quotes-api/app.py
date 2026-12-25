@@ -1,26 +1,53 @@
-import random
+import os
+import psycopg2
 from flask import Flask, jsonify, request
+from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)
 
-QUOTES = [
-    {"text": "Start where you are.", "category": "motivation"},
-    {"text": "Small steps still move you forward.", "category": "motivation"},
-    {"text": "Automate the boring things.", "category": "devops"},
-    {"text": "Monitor what matters.", "category": "devops"},
+SEED_QUOTES = [
+    "Simplicity is the ultimate sophistication.",
+    "Automate the boring stuff.",
+    "Infrastructure should be cattle, not pets.",
 ]
 
-@app.get("/quote")
-def quote():
-    category = request.args.get("category")
-    matches = [q for q in QUOTES if not category or q["category"] == category]
-    if not matches:
-        return jsonify(error="unknown category"), 404
-    return jsonify(random.choice(matches))
+def get_conn():
+    return psycopg2.connect(
+        host=os.environ["DB_HOST"],
+        dbname=os.environ["POSTGRES_DB"],
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+    )
 
-@app.get("/health")
-def health():
-    return jsonify(status="ok")
+def init_db():
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS quotes (
+                id SERIAL PRIMARY KEY,
+                text TEXT NOT NULL
+            )
+        """)
+        cur.execute("SELECT COUNT(*) FROM quotes")
+        if cur.fetchone()[0] == 0:
+            for q in SEED_QUOTES:
+                cur.execute("INSERT INTO quotes (text) VALUES (%s)", (q,))
 
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+init_db()
+
+@app.route("/quote", methods=["GET"])
+def random_quote():
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT text FROM quotes ORDER BY RANDOM() LIMIT 1")
+        row = cur.fetchone()
+    return jsonify({"quote": row[0] if row else None})
+
+@app.route("/quote", methods=["POST"])
+def add_quote():
+    text = (request.get_json(silent=True) or {}).get("text", "").strip()
+    if not text:
+        return jsonify({"error": "text is required"}), 400
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("INSERT INTO quotes (text) VALUES (%s) RETURNING id", (text,))
+        new_id = cur.fetchone()[0]
+    return jsonify({"id": new_id, "quote": text}), 201

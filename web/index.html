@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>InfraGuard Quotes</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    blockquote { font-size: 1.3em; border-left: 4px solid #888; padding-left: 16px; }
+    form { display: flex; gap: 8px; margin-top: 16px; }
+    input { flex: 1; padding: 8px; }
+    button { padding: 8px 16px; }
+  </style>
+</head>
+<body>
+  <h1>InfraGuard Quotes</h1>
+  <blockquote id="quote">Loading...</blockquote>
+  <button id="refresh">New quote</button>
+
+  <h2>Add a quote</h2>
+  <form id="add-form">
+    <input id="new-quote" placeholder="Your quote" required>
+    <button type="submit">Add quote</button>
+  </form>
+  <p id="status"></p>
+
+  <script>
+    const API = location.hostname.endsWith("app.github.dev")
+      ? `https://${location.hostname.replace("-8080", "-5000")}`
+      : "http://localhost:5000";
+
+    const quoteEl = document.getElementById("quote");
+    const statusEl = document.getElementById("status");
+
+    async function loadQuote() {
+      try {
+        const res = await fetch(`${API}/quote`);
+        const data = await res.json();
+        quoteEl.textContent = data.quote ?? "No quotes yet.";
+      } catch (err) {
+        quoteEl.textContent = "Could not reach the API.";
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", loadQuote);
+
+    document.getElementById("add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("new-quote");
+      const res = await fetch(`${API}/quote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: input.value }),
+      });
+      statusEl.textContent = res.ok ? "Quote added!" : "Could not add quote.";
+      input.value = "";
+      loadQuote();
+    });
+
+    loadQuote();
+  </script>
+</body>
+</html>ls web
