@@ -37,7 +37,7 @@
         const data = await res.json();
         quoteEl.textContent = data.quote ?? "No quotes yet.";
       } catch (err) {
-        quoteEl.textContent = "Could not reach the API.";
+        quoteEl.textContent = "Quotes are unavailable right now. Please try again in a moment.";
       }
     }
 

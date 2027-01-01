@@ -51,3 +51,6 @@ def add_quote():
         cur.execute("INSERT INTO quotes (text) VALUES (%s) RETURNING id", (text,))
         new_id = cur.fetchone()[0]
     return jsonify({"id": new_id, "quote": text}), 201
+@app.route("/health")
+def health():
+    return {"status": "ok"}, 200
