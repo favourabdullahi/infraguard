@@ -14,6 +14,16 @@ Browser → http://localhost:8080 → nginx
 - **web**, **quotes-api**, and **db** are reachable only inside Docker.
 - **nginx** and **web** are on the `frontend` network. **quotes-api** is on both `frontend` and `backend`. **db** and **adminer** are on `backend` only.
 
+## Running it
+
+```bash
+docker compose up -d --build
+```
+
+Open `http://localhost:8080`. The page and the quote both load through the gateway.
+
+![Normal use through one port](screenshots/week3/01-normal-use.png)
+
 ## What changed
 
 - Added an `nginx` service with `nginx/nginx.conf`. `/` goes to `web`, and `/api/` goes to `quotes-api` with the `/api` prefix stripped.
@@ -23,13 +33,40 @@ Browser → http://localhost:8080 → nginx
 - The web page calls `/api/quote` through the gateway. If the request fails or times out after 3 seconds, it shows "Quotes are unavailable right now. Please try again in a moment."
 - The API returns JSON errors: `400` for empty input and `500` for database failures.
 
-## How to run
+## Failure handling
+
+### API down
+
+When `quotes-api` is stopped, the page shows a friendly message instead of an error page.
 
 ```bash
-docker compose up -d --build
+docker compose stop quotes-api
 ```
 
-Open `http://localhost:8080`.
+![API stopped, friendly message shown](screenshots/week3/03-api-stopped.png)
+
+### Invalid input
+
+The API rejects an empty quote with a JSON `400` error.
+
+```bash
+curl -s -X POST http://localhost:8080/api/quote \
+  -H "Content-Type: application/json" \
+  -d '{"text": ""}' \
+  -w "\nHTTP status: %{http_code}\n"
+```
+
+![Invalid input returns JSON 400](screenshots/week3/02-invalid-input.png)
+
+### Recovery
+
+Starting the API again brings the quotes back without restarting the rest of the stack.
+
+```bash
+docker compose start quotes-api
+```
+
+![Recovery after restarting the API](screenshots/week3/04-recovery.png)
 
 ## How to test
 
@@ -42,18 +79,3 @@ Open `http://localhost:8080`.
 | API down | `docker compose stop quotes-api`, then reload the page | Friendly message, no error page |
 | Recovery | `docker compose start quotes-api` | Quote returns again |
 
-## Screenshots
-
-**1. Normal use through one port**
-![Normal use](screenshots/week3/01-normal-use.png)
-
-**2. Invalid input returns JSON 400**
-![Invalid input](screenshots/week3/02-invalid-input.png)
-
-**3. API stopped, friendly message shown**
-![API stopped](screenshots/week3/03-api-stopped.png)
-
-**4. Recovery after restarting the API**
-![Recovery](screenshots/week3/04-recovery.png)
-
-#
